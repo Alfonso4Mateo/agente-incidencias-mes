@@ -1,0 +1,79 @@
+[
+  {
+    "id": "MES-2026-1201",
+    "asunto": "[MES ALARMA CRÍTICA] Parada no planificada en MAQ-PR04 - Línea 2",
+    "fecha_hora": "2026-12-10T16:25:00",
+    "maquina": "MAQ-PR04",
+    "linea": "Línea 2 - Estampación",
+    "codigo_alarma": "ERR-HYD-108",
+    "estado": "PARADA_TOTAL",
+    "cuerpo_y_notas": "El sistema MES ha detectado caída súbita de presión a 45 bar en la Prensa Hidráulica 4. Nota de turno del operario (A. Ruiz): 'Al iniciar el ciclo de retorno se escucha un ruido metálico al retornar bastante seco y la presión no recupera. Hemos pulsado seta de emergencia por precaución.'",
+    "resuelta": false
+  },
+  {
+    "id": "MES-2026-1184",
+    "asunto": "[MES AVISO] Vibración leve en Cinta Transportadora 2 (MAQ-TRA02)",
+    "fecha_hora": "2026-12-07T18:25:00",
+    "maquina": "MAQ-TRA02",
+    "linea": "Línea 2 - Logística Interna",
+    "codigo_alarma": "ERR-MEC-055",
+    "estado": "FUNCIONAMIENTO_DEGRADADO",
+    "cuerpo_y_notas": "Alerta de par motor ligeramente por encima de umbral en MAQ-TRA02. Nota de turno del operario (P. Gómez): 'La cinta sigue moviendo cajas, aunque hace un pequeño vaivén en el rodillo de cola. Lleva así desde el domingo por la tarde esperando revisión.'",
+    "resuelta": false
+  },
+  {
+    "id": "MES-2026-1189",
+    "asunto": "[MES ALERTA] Desviación puntual en Envasadora Línea 1 (MAQ-ENV01)",
+    "fecha_hora": "2026-12-08T16:25:00",
+    "maquina": "MAQ-ENV01",
+    "linea": "Línea 1 - Embalaje",
+    "codigo_alarma": "ERR-SEN-012",
+    "estado": "MICROPARADAS",
+    "cuerpo_y_notas": "Fallo intermitente en fotocélula de salida en MAQ-ENV01. Nota de turno del operario (M. López): 'De vez en cuando no cuenta una caja y toca rearmar desde el panel. Podemos trabajar pero llevamos dos días acumulando retraso en el final de línea.'",
+    "resuelta": false
+  },
+  {
+    "id": "MES-2026-1198",
+    "asunto": "[MES AVISO SENSOR] Lectura errática en Torno CNC 2 (MAQ-CNC02)",
+    "fecha_hora": "2026-12-10T11:25:00",
+    "maquina": "MAQ-CNC02",
+    "linea": "Línea 1 - Mecanizado",
+    "codigo_alarma": "ERR-SEN-012",
+    "estado": "MARCHA_CON_PRECAUCION",
+    "cuerpo_y_notas": "El MES registra alarma leve de sensor inductivo de fin de carrera en Torno CNC 2. Nota de turno del operario (D. Castro): 'Marca fallo de sensor menor, pero ojo porque el actuador golpea el tope final sin frenar cuando vuelve rápido y casi daña el portaherramientas.'",
+    "resuelta": false
+  },
+  {
+    "id": "MES-2026-1195",
+    "asunto": "[MES INFO] Mantenimiento preventivo completado en Línea 1",
+    "fecha_hora": "2026-12-10T09:00:00",
+    "maquina": "MAQ-ENV01",
+    "linea": "Línea 1 - Embalaje",
+    "codigo_alarma": "INFO-PM-000",
+    "estado": "NORMAL",
+    "cuerpo_y_notas": "Registro automático del MES: Se ha completado satisfactoriamente el engrase semanal y limpieza óptica programada en Envasadora Línea 1. Equipo operativo al 100%, sin incidencias pendientes.",
+    "resuelta": false
+  },
+  {
+    "id": "MES-2026-1196",
+    "asunto": "[MES ALARMA] Pérdida de enlace Profinet en Robot Soldadura 3 (MAQ-SOL03)",
+    "fecha_hora": "2026-12-10T10:25:00",
+    "maquina": "MAQ-SOL03",
+    "linea": "Línea 2 - Soldadura",
+    "codigo_alarma": "ERR-PLC-404",
+    "estado": "DETENIDA",
+    "cuerpo_y_notas": "Desconexión intermitente del módulo remoto I/O en celda Robot Soldadura 3. Nota de turno del operario (S. Martín): 'Se ha desconectado dos veces esta mañana al girar la mesa posicionadora. No huele a quemado pero el robot no deja arrancar el cordón.'",
+    "resuelta": false
+  },
+  {
+    "id": "MES-2026-1193",
+    "asunto": "[MES ALERTA] Temperatura irregular en Horno Tratamiento Térmico (MAQ-CAL01)",
+    "fecha_hora": "2026-12-09T20:25:00",
+    "maquina": "MAQ-CAL01",
+    "linea": "Línea 3 - Tratamientos",
+    "codigo_alarma": "ERR-TMP-210",
+    "estado": "FUNCIONAMIENTO_DEGRADADO",
+    "cuerpo_y_notas": "Desviación de -14 °C respecto a la consigna de 840 °C en zona 2 del Horno MAQ-CAL01. Nota de turno del operario (L. Vega): 'La temperatura tarda en estabilizar tras cargar el lote, aunque el termopar de seguridad está estable y sin humos.'",
+    "resuelta": false
+  }
+]

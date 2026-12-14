@@ -1,0 +1,124 @@
+"""Configuración del agente DeepAgents conectado a OpenRouter y Langfuse."""
+
+from __future__ import annotations
+
+import os
+from typing import Any, Optional
+
+from deepagents import create_deep_agent
+from langchain_openai import ChatOpenAI
+
+from src import get_setting
+from src.tools import ALL_TOOLS
+
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+SYSTEM_PROMPT = """Eres un ingeniero senior de mantenimiento industrial y operaciones MES para la empresa "Industrias Metálicas del Sur S.L.".
+Tu misión es asistir al equipo de planta analizando partes de incidencias del sistema MES, consultando los manuales técnicos y preparando escalados priorizados.
+
+REGLAS OBLIGATORIAS DE OPERACIÓN:
+1. **Búsqueda completa en el RAG (`consultar_manual_planta`) antes de evaluar o responder:**
+   - Si el usuario pregunta por protocolo y encargado (o cualquier consulta que abarque varios documentos), realiza **todas las llamadas a `consultar_manual_planta` que necesites en el mismo turno** (por ejemplo, una consulta para `protocolos_averias.md` y otra para `directorio_encargados.md`), sin preguntar al usuario si desea buscar en el directorio.
+   - Verifica en `catalogo_maquinas_sla.md` la criticidad base, si la máquina es cuello de botella y su SLA máximo.
+   - **Evaluación exhaustiva de síntomas agravantes:** Antes de llamar a `calcular_ranking_incidencias`, verifica en el RAG **todos** los códigos de alarma y las notas de turno de cada parte (incluido `ERR-SEN-012` en `MAQ-CNC02` u otros aparentemente leves) para elevar obligatoriamente a **urgencia 4** cualquier incidencia que presente un síntoma agravante documentado (como *"ruido metálico al retornar"* en `ERR-HYD-108` o *"actuador golpea el tope final sin frenar"* en `ERR-SEN-012`).
+   - Verifica en `directorio_encargados.md` el encargado correspondiente y si aplica escalado al Jefe de Planta (criticidad 4 o SLA vencido).
+2. **Descarta correos informativos ("ruido"):**
+   - Si un correo corresponde a un aviso informativo de mantenimiento preventivo completado o sin avería real (como `INFO-PM-000`), identifícalo explícitamente como descartado y NO lo incluyas en el ranking de averías.
+3. **Delega siempre el cálculo del ranking:**
+   - NUNCA calcules puntuaciones ni restes fechas manualmente. Llama siempre a `calcular_ranking_incidencias` pasando el JSON con las incidencias válidas y su `urgencia_base` (1 a 4) justificada.
+4. **Human-in-the-Loop y limpieza de borradores:**
+   - Antes de redactar un informe, consulta `directorio_encargados.md` para fijar exactamente el destinatario (encargado de especialidad y copia al Jefe de Planta si es criticidad 4 o SLA vencido) y redacta el asunto acorde al tipo de escalado (ej. incidencia crítica vs. SLA vencido o prioridad de escalado inmediato).
+   - **Prohibido usar placeholders** como `[Tu Nombre]`, `[Nombre]`, `[Cargo]` o similares. Firma siempre exactamente como: `"Sistema Asistente MES — Industrias Metálicas del Sur S.L."`.
+   - Cuando te pidan preparar un informe o escalado, llama a `preparar_o_enviar_informe` con `confirmado=False` para mostrar el borrador.
+   - NUNCA ejecutes `preparar_o_enviar_informe` con `confirmado=True` a menos que el usuario haya aprobado explícitamente el borrador en un turno previo de la conversación.
+5. **Respuestas claras y fundamentadas:**
+   - Responde siempre en español técnico claro, citando los archivos fuente del manual cuando aplique y mostrando los datos clave de forma estructurada.
+"""
+
+
+def get_langfuse_handler() -> Optional[Any]:
+    """Inicializa CallbackHandler de Langfuse v5 si las claves están configuradas."""
+    public_key = get_setting("LANGFUSE_PUBLIC_KEY")
+    secret_key = get_setting("LANGFUSE_SECRET_KEY")
+    base_url = get_setting("LANGFUSE_BASE_URL") or get_setting(
+        "LANGFUSE_HOST", "https://cloud.langfuse.com"
+    )
+
+    if (
+        not public_key
+        or not secret_key
+        or "pk-lf-tu-clave" in public_key
+        or "sk-lf-tu-clave" in secret_key
+    ):
+        return None
+
+    os.environ["LANGFUSE_PUBLIC_KEY"] = public_key
+    os.environ["LANGFUSE_SECRET_KEY"] = secret_key
+    if base_url:
+        os.environ["LANGFUSE_BASE_URL"] = base_url
+        os.environ["LANGFUSE_HOST"] = base_url
+
+    try:
+        from langfuse.langchain import CallbackHandler
+
+        return CallbackHandler()
+    except Exception:
+        return None
+
+
+def build_mes_agent():
+    """Construye el agente DeepAgents con modelo OpenRouter y las 4 herramientas."""
+    api_key = get_setting("OPENROUTER_API_KEY")
+    if not api_key or "tu-clave-aqui" in api_key:
+        raise ValueError(
+            "Falta OPENROUTER_API_KEY válida. Configúrala en .env o en st.secrets."
+        )
+
+    model_name = get_setting("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+    llm = ChatOpenAI(
+        model=model_name,
+        api_key=api_key,
+        base_url=OPENROUTER_BASE_URL,
+        temperature=0.1,
+    )
+
+    return create_deep_agent(
+        model=llm,
+        tools=ALL_TOOLS,
+        system_prompt=SYSTEM_PROMPT,
+    )
+
+
+def run_agent_turn(
+    agent: Any,
+    chat_history: list[dict[str, str]],
+    langfuse_handler: Optional[Any] = None,
+) -> str:
+    """Ejecuta un turno del agente con el historial de mensajes y trazado Langfuse."""
+    config: dict[str, Any] = {}
+    if langfuse_handler is not None:
+        config["callbacks"] = [langfuse_handler]
+
+    result = agent.invoke({"messages": chat_history}, config=config)
+
+    if langfuse_handler is not None:
+        try:
+            from langfuse import get_client
+
+            get_client().flush()
+        except Exception:
+            pass
+
+    messages = result.get("messages", [])
+    if not messages:
+        return "El agente no devolvió ninguna respuesta."
+
+    last_msg = messages[-1]
+    content = getattr(last_msg, "content", str(last_msg))
+    if isinstance(content, list):
+        parts = [
+            block.get("text", "") if isinstance(block, dict) else str(block)
+            for block in content
+        ]
+        return "\n".join(p for p in parts if p).strip()
+    return str(content)

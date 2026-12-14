@@ -1,0 +1,19 @@
+# Entorno y secretos
+.env
+.streamlit/secrets.toml
+
+# Entornos virtuales y caché Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Índices FAISS cacheados localmente
+.faiss_index/
+
+# Logs e IDEs
+*.log
+.vscode/
+.idea/
+.DS_Store
