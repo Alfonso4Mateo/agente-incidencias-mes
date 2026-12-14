@@ -1,99 +1,89 @@
-# 🏭 `agente-incidencias-mes`
+# Agente de Incidencias MES — Industrias Metálicas del Sur S.L.
 
-Asistente empresarial basado en agentes de IA (**LangChain DeepAgents**) para la clasificación, priorización determinista y escalado con confirmación humana (*Human-in-the-Loop*) de partes de incidencias procedentes de un sistema MES en **Industrias Metálicas del Sur S.L.**
+Asistente empresarial basado en agentes de IA (**LangChain DeepAgents**) diseñado para analizar partes de incidencias de un sistema MES, consultar manuales técnicos mediante **RAG (FAISS)**, calcular un ranking de prioridad de forma determinista en Python y gestionar el escalado a mantenimiento con confirmación humana (*Human-in-the-Loop*) y trazabilidad en **Langfuse**.
 
----
+## Enlaces de entrega
 
-## 📌 Enlaces de entrega
+- **Memoria técnica del proyecto:** [MEMORIA_PROYECTO.md](./MEMORIA_PROYECTO.md)
+- **Aplicación desplegada (Streamlit Community Cloud):** [Abrir aplicación](https://agente-incidencias-mes.streamlit.app/)
+- **Vídeo de demostración:** [Ver vídeo]()
+- **Trazas públicas en Langfuse:**
+  1. [Lectura de partes MES, cruce con RAG y cálculo de ranking](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/188b7965f97b1cb9e682476de61557de?observation=0e3e37b31fc9a5bf)
+  2. [Consulta de protocolo de avería (ERR-HYD-108) y directorio de encargados](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/f41cea3ebff5a0cb3eb75bbc5f550d93?observation=f9435b685637bfc7)
+  3. [Flujo Human-in-the-Loop: borrador y confirmación de escalado](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/b3d5338a6721ef1ef84872f04d732f55?observation=0caefa8601d540d2)
+  4. [Bloqueo de consulta fuera de dominio (Input Guardrail)](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/76689ec0bcfd35431559e0b8daff8dcd?observation=beca9a0870f909a3)
 
-> Completa estos enlaces tras realizar el despliegue y las pruebas finales:
+## Funcionalidades principales
 
-- **URL de la aplicación desplegada (Streamlit Community Cloud):** `[PEGAR_URL_STREAMLIT_APP_AQUÍ]`
-- **URL del vídeo de demostración:** `[PEGAR_URL_VIDEO_DEMO_AQUÍ]`
-- **URLs de trazas públicas en Langfuse (mínimo 3):**
-  1. Traza 1 (Lectura MES + RAG + Ranking): `[PEGAR_URL_TRAZA_LANGFUSE_1_AQUÍ]`
-  2. Traza 2 (Consulta de protocolo y nota agravante): `[PEGAR_URL_TRAZA_LANGFUSE_2_AQUÍ]`
-  3. Traza 3 (Borrador y confirmación de escalado): `[PEGAR_URL_TRAZA_LANGFUSE_3_AQUÍ]`
+- **Filtrado y análisis semántico (PLN + RAG):** Lee los partes pendientes del MES, descarta avisos informativos que no son averías (`INFO-PM-000`) y cruza los códigos de alarma y las notas de turno del operario con los manuales de `docs_planta/` para detectar síntomas agravantes y el encargado correspondiente.
+- **Priorización determinista:** Delega el cálculo de antigüedad y la fórmula de puntuación `score = (urgencia_base * 25) + (horas_abierta * 1.5)` a una herramienta Python, evitando errores aritméticos del LLM y guardando el resultado en `data/ranking_incidencias.json` (exportable a `.csv` desde la interfaz).
+- **Control humano (*Human-in-the-Loop*):** Ningún informe se envía ni registra de forma automática. El agente genera primero un borrador (`confirmado=False`) y solo ejecuta el envío por Gmail SMTP (o *fallback* en `data/informes_enviados.json`) tras aprobación explícita del usuario.
+- **Guardrail de dominio:** Clasificador previo a la ejecución del agente que bloquea consultas ajenas al mantenimiento industrial y a la planta antes de invocar herramientas.
+- **Simulador MES en vivo:** Permite inspeccionar la bandeja de entrada e inyectar nuevos partes de incidencia desde la interfaz para comprobar la reclasificación en directo.
 
----
-
-## 🧱 Estructura del proyecto
+## Estructura del proyecto
 
 ```text
 agente-incidencias-mes/
-├── app.py                          # Interfaz Streamlit (chat + sidebar + ranking)
+├── app.py                          # Interfaz Streamlit (chat, simulador MES, ranking y descarga CSV)
 ├── requirements.txt                # Dependencias Python
 ├── .env.example                    # Plantilla de variables de entorno
 ├── .gitignore
 ├── README.md
-├── MEMORIA_PROYECTO.md             # Memoria técnica y académica del proyecto
-├── docs_planta/                    # Base de conocimiento indexada en FAISS
+├── MEMORIA_PROYECTO.md             # Memoria técnica y justificación académica (criterios 3a, 3d y 3g)
+├── docs_planta/                    # Documentación técnica indexada en FAISS
 │   ├── catalogo_maquinas_sla.md
 │   ├── protocolos_averias.md
 │   └── directorio_encargados.md
 ├── data/
-│   ├── correos_mes_prueba.json     # 7 partes realistas del sistema MES
-│   ├── ranking_incidencias.json    # Generado/actualizado dinámicamente
-│   └── informes_enviados.json      # Registro de envíos aprobados (SMTP o fallback)
+│   ├── correos_mes_prueba.json     # Dataset de partes de incidencia del MES
+│   ├── ranking_incidencias.json    # Ranking generado dinámicamente
+│   └── informes_enviados.json      # Registro de escalados aprobados
 └── src/
     ├── __init__.py                 # Carga unificada de .env y st.secrets
-    ├── rag.py                      # Indexación FAISS + OpenAIEmbeddings (OpenRouter)
-    ├── tools.py                    # 4 herramientas tipadas (incl. ranking determinista)
-    └── agent.py                    # Agente DeepAgents + Langfuse CallbackHandler
+    ├── rag.py                      # Índice FAISS + embeddings remotos vía OpenRouter
+    ├── tools.py                    # 4 herramientas tipadas (lectura MES, RAG, ranking e informes)
+    └── agent.py                    # Input Guardrail, DeepAgents y trazado con Langfuse
 ```
 
----
+## Ejecución en local
 
-## 🚀 Ejecución en local
+Requisitos: **Python 3.12** y una clave de API de OpenRouter.
 
-1. **Clonar o situarse en la carpeta del proyecto:**
-   ```bash
-   cd agente-incidencias-mes
-   ```
+```bash
+git clone https://github.com/Alfonso4Mateo/agente-incidencias-mes.git
+cd agente-incidencias-mes
+python -m venv .venv
 
-2. **Crear y activar entorno virtual (Python 3.11+):**
-   ```bash
-   python -m venv .venv
-   # Windows PowerShell:
-   .venv\Scripts\Activate.ps1
-   # Linux/macOS:
-   source .venv/bin/activate
-   ```
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
+source .venv/bin/activate
 
-3. **Instalar dependencias:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-4. **Configurar variables de entorno:**
-   ```bash
-   cp .env.example .env
-   ```
-   Edita `.env` y añade al menos `OPENROUTER_API_KEY`. Opcionalmente añade las claves de **Langfuse** (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`) y de **Gmail SMTP** (`GMAIL_USER`, `GMAIL_APP_PASSWORD`). Si no configuras SMTP, el envío aprobado hará *fallback* automático guardando el informe en `data/informes_enviados.json`.
+Configura en `.env` tu `OPENROUTER_API_KEY` y tus claves de **Langfuse** (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`). Las credenciales de Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`) son opcionales; si se omiten, el envío aprobado se registra automáticamente en `data/informes_enviados.json`.
 
-5. **Arrancar la aplicación Streamlit:**
-   ```bash
-   streamlit run app.py
-   ```
+Arranque de la interfaz:
 
----
+```bash
+streamlit run app.py
+```
 
-## ☁️ Despliegue en Streamlit Community Cloud
+## Despliegue en Streamlit Community Cloud
 
-1. Sube el repositorio a GitHub (asegurándote de que `.env` y `.streamlit/secrets.toml` no se suben gracias a `.gitignore`).
-2. Entra en [share.streamlit.io](https://share.streamlit.io/) y crea una nueva app apuntando al archivo principal `agente-incidencias-mes/app.py` (o `app.py` si el repositorio tiene esa raíz).
-3. En **Advanced settings -> Secrets**, añade tus credenciales en formato TOML:
-   ```toml
-   OPENROUTER_API_KEY = "sk-or-v1-..."
-   OPENROUTER_MODEL = "openai/gpt-4o-mini"
-   OPENROUTER_EMBEDDING_MODEL = "openai/text-embedding-3-small"
+La aplicación está configurada para ejecutarse en **Streamlit Community Cloud** con **Python 3.12**, utilizando exclusivamente embeddings remotos (`openai/text-embedding-3-small` vía OpenRouter) para mantener un consumo reducido de memoria RAM.
 
-   LANGFUSE_PUBLIC_KEY = "pk-lf-..."
-   LANGFUSE_SECRET_KEY = "sk-lf-..."
-   LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+Variables requeridas en `Settings -> Secrets` (formato TOML):
 
-   # Opcional para envío real de correos:
-   GMAIL_USER = "tu_correo@gmail.com"
-   GMAIL_APP_PASSWORD = "xxxx xxxx xxxx xxxx"
-   ```
-4. El proyecto utiliza exclusivamente embeddings remotos vía OpenRouter (`openai/text-embedding-3-small`), evitando modelos locales pesados como `sentence-transformers` para mantenerse dentro de los límites de RAM de Streamlit Community Cloud.
+```toml
+OPENROUTER_API_KEY = "sk-or-v1-tu-clave-aqui"
+OPENROUTER_MODEL = "openai/gpt-4o-mini"
+OPENROUTER_EMBEDDING_MODEL = "openai/text-embedding-3-small"
+
+LANGFUSE_SECRET_KEY = "sk-lf-tu-clave-secreta"
+LANGFUSE_PUBLIC_KEY = "pk-lf-tu-clave-publica"
+LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+```
