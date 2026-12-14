@@ -97,3 +97,18 @@ graph TD
 - **Motor RAG:** `faiss-cpu` con fragmentación `RecursiveCharacterTextSplitter` sobre los tres manuales Markdown de `docs_planta/`.
 - **Observabilidad:** `langfuse` con `from langfuse.langchain import CallbackHandler` pasando el handler en `config={"callbacks": [...]}` en cada invocación del agente.
 - **Despliegue:** Preparado para **Streamlit Community Cloud** mediante `@st.cache_resource` y lectura transparente de variables tanto desde `.env` (`python-dotenv`) como desde `st.secrets`.
+
+---
+
+## 6. Control de riesgos, límites y evolución a producción
+
+| Riesgo | Mitigación actual | Evolución a producción |
+| :--- | :--- | :--- |
+| **Cálculos erróneos** (fechas, SLA o puntuaciones) | **Python determinista** en `calcular_ranking_incidencias` (`src/tools.py`); el LLM nunca realiza restas temporales ni fórmulas matemáticas. | Conexión directa a la base de datos de órdenes de trabajo (GMAO/ERP) y métricas OEE en tiempo real. |
+| **Envíos sin supervisión** (escalados erróneos o prematuros) | **Human-in-the-Loop (HITL):** `preparar_o_enviar_informe` exige `confirmado=False` para borrador y aprobación explícita en turno posterior (`confirmado=True`). | Flujo de aprobación multiusuario con auditoría de cambios y registro de confirmaciones en servidor. |
+| **Consultas fuera de dominio** (uso indebido del asistente) | **Guardrail de alcance:** la regla 6 del `SYSTEM_PROMPT` (`src/agent.py`) restringe el agente al mantenimiento MES y rechaza peticiones ajenas sin invocar herramientas. | Clasificador previo de intención y políticas de moderación a nivel de pasarela API. |
+| **Alucinaciones sobre protocolos** o encargados | **RAG con citación de fuente:** `consultar_manual_planta` recupera fragmentos reales de `docs_planta/*.md` vía FAISS y obliga a citar el documento origen. | Pipeline automático de re-indexación al actualizar manuales y evaluación continua de fidelidad en Langfuse. |
+
+### Próximos pasos hacia producción
+- **Conexión IMAP real:** Sustituir la lectura simulada de `data/correos_mes_prueba.json` por un conector IMAP/Graph API que ingiera correos reales del buzón MES de planta y marque los partes procesados.
+- **Modelos de decisión:** Incorporar un clasificador supervisado ligero previo al LLM para descartar automáticamente avisos informativos (`INFO-PM-000`) y pre-etiquetar severidad a bajo coste computacional.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -12,6 +13,7 @@ from src import DATA_DIR, get_setting
 from src.agent import build_mes_agent, get_langfuse_handler, run_agent_turn
 from src.rag import build_vectorstore
 
+CORREOS_PATH = DATA_DIR / "correos_mes_prueba.json"
 RANKING_PATH = DATA_DIR / "ranking_incidencias.json"
 INFORMES_PATH = DATA_DIR / "informes_enviados.json"
 
@@ -152,12 +154,94 @@ def main() -> None:
                 use_container_width=True,
                 hide_index=True,
             )
+            csv_bytes = df_ranking.to_csv(index=False).encode("utf-8")
+            st.download_button(
+                label="⬇️ Descargar ranking (.csv)",
+                data=csv_bytes,
+                file_name="ranking_incidencias_mes.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
         else:
             st.info("Aún no se ha generado el ranking. Ejecuta el botón 1 para calcularlo.")
 
         sent_data = load_json_records(INFORMES_PATH)
         if sent_data:
             st.caption(f"📨 Informes aprobados registrados: {len(sent_data)}")
+
+        st.divider()
+        st.header("📬 Bandeja MES")
+        if "sim_msg" in st.session_state:
+            st.success(st.session_state.pop("sim_msg"))
+
+        correos_data = load_json_records(CORREOS_PATH)
+        with st.expander("📥 Ver correos MES de entrada"):
+            if correos_data:
+                for c in correos_data:
+                    estado_badge = "✅ Resuelta" if c.get("resuelta") else "🔴 Pendiente"
+                    st.markdown(
+                        f"**{c.get('id', 'N/A')}** · `{c.get('maquina', 'N/A')}` · "
+                        f"`{c.get('codigo_alarma', 'N/A')}` ({estado_badge})\n\n"
+                        f"_{c.get('cuerpo_y_notas', '')}_"
+                    )
+                    st.divider()
+            else:
+                st.info("No hay correos en la bandeja MES.")
+
+        with st.expander("➕ Simular nuevo parte MES"):
+            with st.form("simular_parte_mes", clear_on_submit=True):
+                maquina = st.text_input("Máquina", value="MAQ-CNC02")
+                codigo_alarma = st.text_input("Alarma", value="ERR-SEN-012")
+                nota_turno = st.text_area(
+                    "Nota de turno",
+                    placeholder="Describe el síntoma observado por el operario...",
+                )
+                horas_antiguedad = st.number_input(
+                    "Horas de antigüedad",
+                    min_value=0.0,
+                    max_value=720.0,
+                    value=2.0,
+                    step=0.5,
+                )
+                submitted = st.form_submit_button(
+                    "Añadir parte pendiente", use_container_width=True
+                )
+
+            if submitted:
+                if not maquina.strip() or not codigo_alarma.strip() or not nota_turno.strip():
+                    st.warning("Completa máquina, alarma y nota de turno.")
+                else:
+                    existing_ids = {str(item.get("id", "")) for item in correos_data}
+                    seq = 1200 + len(correos_data) + 1
+                    nuevo_id = f"MES-2026-{seq}"
+                    while nuevo_id in existing_ids:
+                        seq += 1
+                        nuevo_id = f"MES-2026-{seq}"
+
+                    ref_str = get_setting(
+                        "MES_REFERENCE_DATETIME", "2026-12-10T18:25:00"
+                    )
+                    fecha_dt = datetime.fromisoformat(ref_str) - timedelta(
+                        hours=float(horas_antiguedad)
+                    )
+                    nuevo_parte = {
+                        "id": nuevo_id,
+                        "asunto": f"[MES ALERTA] Incidencia simulada en {maquina.strip()} ({codigo_alarma.strip()})",
+                        "fecha_hora": fecha_dt.replace(microsecond=0).isoformat(),
+                        "maquina": maquina.strip(),
+                        "linea": "Planta (Simulación)",
+                        "codigo_alarma": codigo_alarma.strip(),
+                        "estado": "PENDIENTE_REVISION",
+                        "cuerpo_y_notas": nota_turno.strip(),
+                        "resuelta": False,
+                    }
+                    correos_data.append(nuevo_parte)
+                    CORREOS_PATH.write_text(
+                        json.dumps(correos_data, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                    st.session_state["sim_msg"] = f"Parte `{nuevo_id}` añadido como pendiente."
+                    st.rerun()
 
     # Zona principal: chat conversacional
     if init_error:
