@@ -79,11 +79,11 @@ La aplicación está configurada para ejecutarse en **Streamlit Community Cloud*
 Variables requeridas en `Settings -> Secrets` (formato TOML):
 
 ```toml
-OPENROUTER_API_KEY = "sk-or-v1-tu-clave-aqui"
+OPENROUTER_API_KEY = "sk-or-v1-..."
 OPENROUTER_MODEL = "openai/gpt-4o-mini"
 OPENROUTER_EMBEDDING_MODEL = "openai/text-embedding-3-small"
 
-LANGFUSE_SECRET_KEY = "sk-lf-tu-clave-secreta"
-LANGFUSE_PUBLIC_KEY = "pk-lf-tu-clave-publica"
+LANGFUSE_SECRET_KEY = "sk-lf-..."
+LANGFUSE_PUBLIC_KEY = "pk-lf-..."
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
 ```

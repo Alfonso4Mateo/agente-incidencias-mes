@@ -99,13 +99,22 @@ GUARDRAIL_BLOCKED_REPLY = (
     "prioridad y escalados a mantenimiento."
 )
 
-GUARDRAIL_PROMPT = """Eres un clasificador estricto de alcance para el asistente de mantenimiento industrial e incidencias MES de "Industrias Metálicas del Sur S.L.".
+GUARDRAIL_PROMPT = """Eres un clasificador de alcance para el asistente de mantenimiento industrial e incidencias MES de "Industrias Metálicas del Sur S.L.".
 
 Evalúa el último mensaje del usuario (apoyándote en el mensaje inmediatamente anterior del asistente si existe) y responde EXCLUSIVAMENTE con una sola palabra: PERMITIDO o BLOQUEADO.
+Ante cualquier duda sobre si la consulta está relacionada con la planta o el mantenimiento, responde PERMITIDO.
 
 Criterios:
-- PERMITIDO: solo si trata sobre mantenimiento industrial, incidencias MES, máquinas, alarmas, manuales de planta, rankings, encargados, SLAs, informes/correos de escalado, saludos breves ("hola") o confirmaciones de acciones previas ("sí", "confirmo", "envíalo", "prepara un informe").
-- BLOQUEADO: cualquier otro tema (recetas de cocina, historia, emperadores, ocio, política, programación general, consultas personales, etc.), incluso si el usuario mezcla una pregunta válida con otra fuera de dominio.
+- PERMITIDO: cualquier pregunta sobre alarmas (ERR-*), máquinas (MAQ-*), partes MES, correos de incidencias, protocolos, manuales, encargados, operarios, notas de turno, riesgos mecánicos/hidráulicos/eléctricos, rankings, SLA, borradores, informes, saludos o confirmaciones.
+- BLOQUEADO: ÚNICAMENTE consultas claramente ajenas al mantenimiento industrial y a la planta (recetas de cocina, historia/emperadores, deportes, política, ocio, programación general, chistes), incluso si se mezclan con algo técnico.
+
+Ejemplos:
+- "¿Qué protocolo y encargado corresponden a la alarma ERR-HYD-108 y qué riesgo tiene la nota del operario?" -> PERMITIDO
+- "Analiza los correos del MES, consulta los manuales y genera el ranking priorizado" -> PERMITIDO
+- "Prepara el borrador del informe de escalado para la incidencia #1 del ranking" -> PERMITIDO
+- "Confirmo el envío del borrador del informe al encargado" -> PERMITIDO
+- "háblame sobre el imperio romano" -> BLOQUEADO
+- "dime la receta de la pizza" -> BLOQUEADO
 
 Responde únicamente PERMITIDO o BLOQUEADO."""
 
@@ -163,7 +172,7 @@ def _check_domain_guardrail(
         config=config,
     )
     verdict = str(getattr(response, "content", response)).strip().upper()
-    return verdict.startswith("PERMITIDO")
+    return "BLOQUEADO" not in verdict
 
 
 def run_agent_turn(
