@@ -9,8 +9,8 @@ Asistente empresarial basado en agentes de IA (**LangChain DeepAgents**) diseña
 - **Vídeo de demostración:** [Ver vídeo]()
 - **Trazas públicas en Langfuse:**
   1. [Lectura de partes MES, cruce con RAG y cálculo de ranking](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/188b7965f97b1cb9e682476de61557de?observation=0e3e37b31fc9a5bf)
-  2. [Consulta de protocolo de avería (ERR-HYD-108) y directorio de encargados](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/f41cea3ebff5a0cb3eb75bbc5f550d93?observation=f9435b685637bfc7)
-  3. [Flujo Human-in-the-Loop: borrador y confirmación de escalado](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/b3d5338a6721ef1ef84872f04d732f55?observation=0caefa8601d540d2)
+  2. [Consulta de protocolo de avería (ERR-HYD-108) y directorio de encargados](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/4c885e4fac457df44a1b3fa1b67b5175?observation=b8aec0df36867edb)
+  3. [Flujo Human-in-the-Loop: borrador y confirmación de escalado](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/e72a2f356fd25a98b0e11dd3a3c4152c?observation=a822055be460f65b)
   4. [Bloqueo de consulta fuera de dominio (Input Guardrail)](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/76689ec0bcfd35431559e0b8daff8dcd?observation=beca9a0870f909a3)
 
 ## Funcionalidades principales
