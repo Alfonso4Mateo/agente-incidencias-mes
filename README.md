@@ -6,7 +6,7 @@ Asistente empresarial basado en agentes de IA (**LangChain DeepAgents**) diseña
 
 - **Memoria técnica del proyecto:** [MEMORIA_PROYECTO.md](./MEMORIA_PROYECTO.md)
 - **Aplicación desplegada (Streamlit Community Cloud):** [Abrir aplicación](https://agente-incidencias-mes.streamlit.app/)
-- **Vídeo de demostración:** [Ver vídeo]()
+- **Vídeo de demostración:** [Ver vídeo](https://docs.google.com/videos/d/1sLs-ariiNX1Q7gxq_FUg6ss3EWtUdQgmS6wAxRDqdZI/play?usp=sharing)
 - **Trazas públicas en Langfuse:**
   1. [Lectura de partes MES, cruce con RAG y cálculo de ranking](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/188b7965f97b1cb9e682476de61557de?observation=0e3e37b31fc9a5bf)
   2. [Consulta de protocolo de avería (ERR-HYD-108) y directorio de encargados](https://cloud.langfuse.com/project/cmxnewtzk0c43ad0eddonw3ns/traces/4c885e4fac457df44a1b3fa1b67b5175?observation=b8aec0df36867edb)
